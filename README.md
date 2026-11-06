@@ -2,9 +2,9 @@
 <h1>U-MVP: Encode Locally, Decode Globally for Feed-Forward 3D Gaussian Splatting</h1>
 
 <a href="TODO-arxiv-url"><img src="https://img.shields.io/badge/arXiv-TODO-b31b1b" alt="arXiv"></a>
-<a href="TODO-project-page"><img src="https://img.shields.io/badge/Project_Page-green" alt="Project Page"></a>
+<a href="https://yang-gwon2.github.io/UMVP/"><img src="https://img.shields.io/badge/Project_Page-green" alt="Project Page"></a>
 
-[Seungkwon Yang](https://github.com/yang-gwon2)<sup>*</sup>, [Gyeongjin Kang](https://gynjn.github.io/info/)<sup>*</sup>, Hwasik Jeong, Byeongjin Kang, [Hyeongbhin Cho](https://github.com/Hyeongbhin-Cho), [Eunbyung Park](https://silverbottlep.github.io/index.html)
+[Seungkwon Yang](https://github.com/yang-gwon2)<sup>*</sup>, [Gyeongjin Kang](https://gynjn.github.io/info/)<sup>*</sup>, [Hwasik Jeong](https://github.com/HwasikJeong), [Byeongjin Kang](https://namul2.github.io/), [Hyeongbhin Cho](https://github.com/Hyeongbhin-Cho), [Eunbyung Park](https://silverbottlep.github.io/index.html)
 
 <sup>*</sup>Equal contribution
 </div>
@@ -118,7 +118,13 @@ torchrun --nproc_per_node 8 --nnodes 1 \
 
 ## Citation
 ```
-TODO: U-MVP bibtex
+@inproceedings{yang2026umvp,
+  title     = {U-MVP: Encode Locally, Decode Globally for Feed-Forward 3D Gaussian Splatting},
+  author    = {Yang, Seungkwon and Kang, Gyeongjin and Jeong, Hwasik and
+               Kang, Byeongjin and Cho, Hyeongbhin and Park, Eunbyung},
+  booktitle = {Advances in Neural Information Processing Systems},
+  year      = {2026}
+}
 ```
 
 ## Related project
