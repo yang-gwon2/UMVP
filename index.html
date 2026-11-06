@@ -1,0 +1,979 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>U-MVP</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one 1040px reading column; the comparison player is the widest, most prominent object.
+   Colors come from the architecture figure's own legend: frame attention (blue), group attention (lilac),
+   global attention (pink), Gaussian head (yellow). */
+:root {
+  color-scheme: light;
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --fg: #16181d;
+  --muted: #5d6270;
+  --line: #dfe2e8;
+  --fa: #cde8fb;          /* frame attention */
+  --gra: #e4d7f5;         /* group attention */
+  --ga: #f5c4e0;          /* global attention */
+  --gs: #f7d33e;          /* Gaussian head */
+  --accent: #b0287a;      /* ours: deepened global-attention pink */
+  --accent-ink: #ffffff;
+  --chip: #eef0f4;
+  --player-bg: #0e1014;
+  --c-fa: #3a86c8;        /* chart lines: legend hues, darkened to read as lines */
+  --c-gra: #8662c4;
+  --c-gs: #b8930f;
+  --font-display: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --s-1: 0.8125rem; --s0: 1rem; --s1: 1.125rem; --s2: 1.375rem; --s3: 1.875rem; --s4: clamp(2rem, 4.6vw, 3.1rem);
+}
+
+* { box-sizing: border-box; }
+html { font-size: 93.75%; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: var(--s0); line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap {
+  max-width: 1040px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+section { padding-block: 3.25rem 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h2 { font-size: var(--s3); font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; }
+.eyebrow {
+  font-family: var(--font-mono); font-size: var(--s-1); text-transform: uppercase;
+  letter-spacing: 0.08em; color: var(--muted);
+}
+.section-head { display: grid; gap: 0.4rem; margin-bottom: 1.25rem; }
+p { margin: 0; }
+.prose { max-width: 66ch; color: var(--fg); }
+.prose + .prose { margin-top: 0.9rem; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+/* ---------- hero ---------- */
+.hero { padding-block: 3.5rem 0; display: grid; gap: 1.1rem; justify-items: center; text-align: center; }
+.venue {
+  font-family: var(--font-mono); font-size: var(--s-1); letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--muted);
+}
+.hero h1 { font-size: var(--s4); font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
+.hero h1 .name { display: block; }
+.hero h1 .sub { display: block; font-weight: 500; font-size: 0.56em; letter-spacing: -0.01em; margin-top: 0.35em; }
+.hero h1 .u {
+  background: linear-gradient(var(--fa) 50%, var(--ga) 50%); border-radius: 0.08em;
+  padding-inline: 0.06em;
+}
+.authors { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.1rem 0.9rem; font-size: 0.9375rem; }
+.authors span sup { color: var(--muted); font-size: 0.7em; }
+.authors a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+.authors a:hover, .authors a:focus-visible { color: var(--accent); border-bottom-color: currentColor; }
+.affil { color: var(--muted); font-size: 0.875rem; }
+.affil small { display: block; font-size: 0.75rem; }
+.links { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; margin-top: 0.4rem; }
+.pill {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  font-family: var(--font-body); font-weight: 600; font-size: 0.9375rem;
+  padding: 0.55rem 1.05rem; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--fg); text-decoration: none;
+}
+.pill[aria-disabled="true"] { color: var(--muted); cursor: default; }
+.pill[aria-disabled="true"] em { font-style: normal; font-weight: 400; font-size: var(--s-1); }
+
+/* teaser */
+.teaser { margin-top: 2.2rem; display: grid; gap: 0.6rem; }
+.tz { display: grid; grid-template-columns: minmax(0, 0.24fr) auto minmax(0, 1fr); align-items: center; gap: 0.9rem; }
+.tz figure { margin: 0; display: grid; gap: 0.4rem; }
+.tz-stack { display: grid; gap: 5px; justify-items: center; }
+.tz-stack img { width: 100%; height: auto; display: block; border-radius: 5px; }
+.tz-dots { font: 700 2rem/0.6 var(--font-body); color: var(--muted); letter-spacing: 0.05em; }
+.tz video { width: 100%; height: auto; aspect-ratio: 960 / 544; display: block; border-radius: 10px; background: var(--player-bg); }
+.tz figcaption { font: 500 var(--s-1) var(--font-mono); color: var(--muted); text-align: center; }
+.tz-out figcaption { color: var(--accent); }
+.tz-arrow { align-self: center; display: grid; justify-items: center; gap: 0.25rem; color: var(--accent); margin-bottom: 1.4rem; }
+.tz-name { font: 800 1.05rem var(--font-display); color: var(--fg); }
+.tz-time { font: 0.6875rem/1.35 var(--font-mono); color: var(--muted); text-align: center; }
+.tz-scenes { justify-self: center; }
+@media (max-width: 720px) {
+  .tz { grid-template-columns: minmax(0, 1fr); }
+  .tz-stack { grid-template-columns: repeat(3, minmax(0, 1fr)) auto minmax(0, 1fr); align-items: center; }
+  .tz-arrow { margin: 0; }
+  .tz-arrow svg { transform: rotate(90deg); }
+}
+
+.teaser video {
+  width: 100%; max-width: 720px; margin-inline: auto; aspect-ratio: 960 / 544; display: block;
+  border-radius: 10px; background: var(--player-bg);
+}
+.caption { font-size: var(--s-1); color: var(--muted); }
+.tldr {
+  margin-top: 1.6rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem;
+}
+.tldr div { padding: 0.9rem 1rem; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+.tldr b { display: block; font-family: var(--font-display); font-size: var(--s1); margin-bottom: 0.2rem; }
+.tldr .k { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 3px; margin-right: 0.45rem; vertical-align: -0.05rem; }
+.tldr p { font-size: 0.9375rem; color: var(--muted); }
+
+/* ---------- comparison player ---------- */
+.player-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 1rem; display: grid; gap: 0.9rem; }
+.controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: center; justify-content: space-between; }
+.seg { display: inline-flex; flex-wrap: wrap; background: var(--chip); border-radius: 999px; padding: 3px; gap: 2px; }
+.seg button {
+  font: 600 0.875rem var(--font-body); color: var(--muted); background: transparent; border: 0;
+  padding: 0.4rem 0.85rem; border-radius: 999px; cursor: pointer;
+}
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+.ctl-label { font-family: var(--font-mono); font-size: var(--s-1); color: var(--muted); margin-right: 0.5rem; }
+.ctl-group { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem; }
+
+.stage { position: relative; width: 100%; max-width: 720px; margin-inline: auto; aspect-ratio: 960 / 544; border-radius: 10px; overflow: hidden; background: var(--player-bg); touch-action: none; user-select: none; }
+.stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.stage .top { clip-path: inset(0 0 0 var(--split, 50%)); }
+.divider {
+  position: absolute; top: 0; bottom: 0; left: var(--split, 50%); width: 2px; margin-left: -1px;
+  background: #ffffff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25); pointer-events: none;
+}
+.handle {
+  position: absolute; top: 50%; left: var(--split, 50%); width: 38px; height: 38px; margin: -19px 0 0 -19px;
+  border-radius: 50%; background: #ffffff; color: #16181d; border: 0; cursor: ew-resize;
+  display: grid; place-items: center; box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+  font: 600 0.8rem var(--font-mono);
+}
+.tag {
+  position: absolute; top: 10px; font: 600 0.8125rem var(--font-body); padding: 0.25rem 0.6rem;
+  border-radius: 6px; background: rgb(10 11 14 / 0.72); color: #ffffff; pointer-events: none;
+}
+.tag.left { left: 10px; }
+.tag.right { right: 10px; background: var(--accent); color: var(--accent-ink); }
+.grid5 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.grid5 .psnr-cell { grid-column: 1 / -1; }
+.grid5 figure { margin: 0; position: relative; border-radius: 8px; overflow: hidden; background: var(--player-bg); aspect-ratio: 960 / 544; }
+.grid5 video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.grid5 figcaption { position: absolute; left: 8px; top: 8px; font: 600 0.75rem var(--font-body); padding: 0.2rem 0.5rem; border-radius: 5px; background: rgb(10 11 14 / 0.72); color: #fff; }
+.grid5 figure.ours figcaption { background: var(--accent); color: var(--accent-ink); }
+.grid5 .psnr-cell { display: grid; align-content: center; gap: 0.35rem; padding: 0.8rem; background: var(--chip); color: var(--fg); aspect-ratio: auto; }
+.bar-row { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) 3.2rem; align-items: center; gap: 0.5rem; font-size: 0.8125rem; }
+.bar-row .bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.bar-row .bar i { display: block; height: 100%; background: var(--muted); }
+.bar-row.ours .bar i { background: var(--accent); }
+.bar-row .v { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+
+.transport { display: flex; align-items: center; gap: 0.75rem; width: 100%; max-width: 720px; margin-inline: auto; }
+.icon-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; display: grid; place-items: center; flex: none; }
+.scrub { flex: 1; min-width: 0; accent-color: var(--accent); }
+.time { font-family: var(--font-mono); font-size: var(--s-1); color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.select { font: 600 0.875rem var(--font-body); color: var(--fg); background: var(--chip); border: 0; border-radius: 999px; padding: 0.45rem 0.9rem; }
+.stills { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; touch-action: none; }
+.stills .cell { grid-column: var(--col); grid-row: var(--row); margin: 0; display: grid; gap: 0.3rem; min-width: 0; }
+.zt { position: relative; aspect-ratio: 960 / 544; max-width: 100%; border-radius: 6px; overflow: hidden; background-color: var(--player-bg); background-repeat: no-repeat; background-size: 100% 100%; cursor: zoom-in; }
+.zt img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.stills.zooming .zt { background-size: 400% 400%; background-position: calc(var(--zx, 0.5) * 100%) calc(var(--zy, 0.5) * 100%); }
+.stills.zooming .zt img { visibility: hidden; }
+.cell figcaption { font-size: 0.75rem; display: flex; justify-content: space-between; gap: 0.4rem; color: var(--muted); }
+.cell figcaption b { color: var(--fg); font-weight: 600; }
+.cell.ours figcaption b { color: var(--accent); }
+.cell figcaption .v { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.scale-cell { align-content: center; justify-items: start; padding: 0.4rem; }
+.errbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; font: 0.8125rem var(--font-mono); color: var(--muted); }
+.errbar i { width: min(260px, 50vw); height: 10px; border-radius: 3px; background: linear-gradient(90deg, #000004, #420a68 20%, #932667 40%, #dd513a 60%, #fca50a 80%, #fcffa4); }
+.errbar small { flex-basis: 100%; font-family: var(--font-body); }
+.seg button:disabled { opacity: 0.4; cursor: not-allowed; }
+.scenes { display: flex; gap: 0.5rem; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 6px; width: 100%; max-width: 720px; margin-inline: auto; scrollbar-width: thin; }
+.scene-btn { flex: 0 0 128px; scroll-snap-align: start; border: 2px solid transparent; border-radius: 9px; padding: 0; background: var(--chip); cursor: pointer; overflow: hidden; display: flex; flex-direction: column; align-items: stretch; text-align: left; color: var(--fg); }
+.scene-btn img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; display: block; flex: none; }
+.scene-btn span { font-size: 0.75rem; padding: 0.3rem 0.45rem; line-height: 1.25; }
+.scene-btn span small { display: block; font-family: var(--font-mono); color: var(--muted); font-size: 0.6875rem; }
+.scene-btn[aria-pressed="true"] { border-color: var(--accent); }
+.setup-note { font-size: var(--s-1); color: var(--muted); width: 100%; max-width: 720px; margin-inline: auto; }
+
+/* ---------- method ---------- */
+.figure-card { background: #ffffff; border-radius: 12px; border: 1px solid var(--line); padding: clamp(0.5rem, 2vw, 1.25rem); width: 100%; max-width: 860px; margin-inline: auto; }
+.figure-card img { display: block; width: 100%; height: auto; }
+.parts { margin: 1.25rem auto 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; max-width: 860px; }
+.parts div { border-top: 3px solid var(--c); padding-top: 0.7rem; }
+.parts h3 { font-size: var(--s1); font-weight: 700; margin-bottom: 0.3rem; }
+.parts p { font-size: 0.9375rem; color: var(--muted); }
+
+/* ---------- results ---------- */
+.results-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; width: 100%; max-width: 720px; margin-inline: auto; }
+.chart-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1rem 0.75rem; }
+.chart-card svg { width: 100%; height: auto; display: block; overflow: visible; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; font-size: 0.8125rem; color: var(--muted); margin-top: 0.4rem; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 0.35rem; vertical-align: 0.2rem; }
+.table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 0.875rem; }
+th, td { padding: 0.55rem 0.75rem; text-align: right; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+thead th { font: 500 var(--s-1) var(--font-mono); color: var(--muted); border-bottom: 1px solid var(--line); text-transform: uppercase; letter-spacing: 0.05em; }
+tbody td { font-family: var(--font-mono); font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--line); }
+tbody td:first-child { font-family: var(--font-body); font-weight: 500; }
+tbody tr:last-child td { border-bottom: 0; }
+tr.ours td { background: color-mix(in srgb, var(--ga) 35%, transparent); font-weight: 600; }
+td.best { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+td.na { color: var(--muted); }
+
+/* ---------- bibtex ---------- */
+.bib { position: relative; }
+.bib pre {
+  margin: 0; overflow-x: auto; padding: 1rem 1.1rem; border-radius: 12px; background: var(--surface);
+  border: 1px solid var(--line); font: 0.8125rem/1.55 var(--font-mono);
+}
+.copy { position: absolute; top: 0.6rem; right: 0.6rem; font: 600 0.8125rem var(--font-body); padding: 0.35rem 0.7rem; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+footer { padding-block: 3rem 2.5rem; color: var(--muted); font-size: var(--s-1); }
+
+.pts-stage { --pts-bg: var(--player-bg); width: 100%; max-width: 720px; margin-inline: auto; position: relative; background: var(--pts-bg); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; aspect-ratio: 16 / 10; }
+.pts-strip { padding: 8px 10px 4px; }
+.pts-strip img { width: 100%; height: auto; display: block; border-radius: 3px; }
+.pts-stage canvas { flex: 1; width: 100%; min-height: 0; display: block; touch-action: none; cursor: grab; }
+.pts-stage canvas:active { cursor: grabbing; }
+.pts-hint { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); color: rgb(235 237 245 / 0.75); font: 0.75rem var(--font-mono); pointer-events: none; transition: opacity 1.2s; white-space: nowrap; }
+.pts-hint.fade { opacity: 0; }
+.pts-busy { position: absolute; inset: 0; display: grid; place-items: center; color: rgb(235 237 245 / 0.8); font: 0.875rem var(--font-mono); pointer-events: none; }
+.pts-busy[hidden] { display: none; }
+.pts-info { font: var(--s-1) var(--font-mono); color: var(--muted); margin: 0; }
+.btn-ghost { font: 600 0.875rem var(--font-body); color: var(--fg); background: var(--chip); border: 0; border-radius: 999px; padding: 0.45rem 0.9rem; cursor: pointer; }
+.tldr-points { margin: 0; padding-left: 1.4rem; display: grid; gap: 0.7rem; max-width: 80ch; }
+.tldr-points li::marker { font-family: var(--font-display); font-weight: 700; color: var(--accent); }
+.tldr-points b { font-family: var(--font-display); }
+.ca { margin: 1.4rem 0 0; padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 0.7rem; max-width: 720px; }
+.ca figcaption { font-size: var(--s-1); color: var(--muted); }
+.ca figcaption b { color: var(--fg); font-family: var(--font-display); font-size: 0.9375rem; }
+.ca-legend { display: flex; gap: 1rem; font-size: var(--s-1); color: var(--muted); }
+.ca-legend i { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; margin-right: 0.35rem; vertical-align: -0.05rem; }
+.ca-grid { display: grid; grid-template-columns: 4.6rem 3.4rem minmax(0, 1fr); gap: 3px 0.5rem; align-items: center; }
+.ca-v { grid-row: span 2; font: 500 var(--s-1) var(--font-mono); color: var(--muted); padding-top: 0.5rem; align-self: start; }
+.ca-grid .ca-v:not(:first-child) { margin-top: 0.4rem; }
+.ca-m { font-size: 0.75rem; color: var(--muted); }
+.ca-m.ours { color: var(--accent); font-weight: 600; }
+.ca-bar { display: flex; height: 20px; border-radius: 4px; overflow: hidden; gap: 2px; }
+.ca-bar i { display: flex; align-items: center; padding-left: 6px; font: 500 0.6875rem var(--font-mono); font-style: normal; white-space: nowrap; overflow: hidden; }
+.ca .tb { background: var(--c-gra); color: #fff; }
+.ca .ag { background: var(--line); color: var(--muted); }
+.ca-bar.ours .tb { background: var(--accent); }
+.ca-legend .tb { background: linear-gradient(90deg, var(--c-gra) 50%, var(--accent) 50%); }
+.pca-fig { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: 0.5rem; width: 100%; max-width: 860px; margin-inline: auto; }
+.pca-fig img { width: 100%; height: auto; display: block; border-radius: 6px; }
+.pca-labels { display: grid; grid-template-rows: repeat(3, 1fr); }
+.pca-labels span { writing-mode: vertical-rl; transform: rotate(180deg); justify-self: center; align-self: center; font: 600 0.8125rem var(--font-body); color: var(--muted); }
+.pca-labels span.ours { color: var(--accent); }
+.rt-title { font-size: var(--s1); text-align: center; margin-top: 0.5rem; }
+.prev-work { margin: 1.25rem auto 0; display: block; font-size: 0.8125rem; text-align: center; }
+.prev-work summary { display: inline-block; list-style: none; cursor: pointer; font: 500 0.75rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: 0.3rem 0.9rem; }
+.prev-work summary::-webkit-details-marker { display: none; }
+.prev-work summary::after { content: "▾"; display: inline-block; margin-left: 0.45rem; transition: transform 0.2s; }
+.prev-work[open] summary::after { transform: rotate(180deg); }
+.prev-work summary:hover, .prev-work summary:focus-visible { color: var(--accent); border-color: var(--accent); }
+.prev-list { list-style: none; margin: 0.5rem auto 0; padding: 0.6rem 1.4rem; display: grid; gap: 0.35rem; justify-items: center; width: fit-content; min-width: 13rem; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 2px 8px rgb(0 0 0 / 0.06); }
+.prev-list a { color: var(--fg); text-decoration: none; font-weight: 600; font-size: 0.875rem; }
+.prev-list a:hover, .prev-list a:focus-visible { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.prev-list em { font-style: normal; font-weight: 400; font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); margin-left: 0.25rem; }
+/* centred layout: headings, captions and text blocks sit on the column's centre line */
+.section-head { justify-items: center; text-align: center; }
+.prose, .tldr-points, .ca, .setup-note, .caption { margin-inline: auto; }
+.section-head .prose, .caption, .setup-note, footer { text-align: center; }
+.tldr-points { width: fit-content; }
+.legend, .ca-legend { justify-content: center; }
+.parts div { text-align: center; }
+@media (max-width: 720px) { .pts-stage { aspect-ratio: 4 / 5; } .pts-hint { display: none; } }
+@media (max-width: 720px) {
+  .tldr, .parts { grid-template-columns: minmax(0, 1fr); }
+  .grid5 { grid-template-columns: minmax(0, 1fr); }
+  .stills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stills .cell { grid-column: var(--row); grid-row: var(--col); }
+  .controls { flex-direction: column; align-items: stretch; }
+}
+
+/* ---------- compact pass: narrower column, white page, small headings, thin section rules ---------- */
+:root { --bg: #ffffff; --chip: #f2f1f6; --line: #e5e4ec; --accent-soft: color-mix(in srgb, var(--accent) 9%, #ffffff); }
+body { line-height: 1.55; }
+.wrap { max-width: 940px; }
+section { padding-block: 1.9rem 0; margin-top: 2.4rem; border-top: 1px solid var(--line); }
+.section-head { gap: 0.35rem; margin-bottom: 1rem; }
+h2 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.015em; }
+.section-head .eyebrow { display: inline-block; background: var(--accent-soft); color: var(--accent); font-size: 0.6875rem; font-weight: 500; letter-spacing: 0.06em; padding: 0.2rem 0.65rem; border-radius: 999px; }
+.section-head .prose { font-size: 0.9375rem; color: var(--muted); width: 100%; max-width: 760px; text-align: left; }
+.caption, .setup-note { width: 100%; max-width: 760px; text-align: left !important; }
+.tldr-points { width: 100% !important; max-width: 760px; }
+.hero { padding-block: 2.2rem 0; gap: 0.75rem; }
+.hero h1 { font-size: clamp(1.9rem, 3.8vw, 2.7rem); }
+.hero h1 .sub { font-size: 0.5em; margin-top: 0.45em; color: var(--fg); }
+.authors { font-size: 0.875rem; gap: 0 0.8rem; }
+.affil { font-size: 0.8125rem; }
+.affil small { font-size: 0.75rem; }
+.links { gap: 0.45rem; margin-top: 0.2rem; }
+.pill { font-size: 0.8125rem; padding: 0.3rem 0.85rem; background: var(--fg); color: #fff; border-color: var(--fg); }
+.pill[aria-disabled="true"] { background: var(--chip); color: var(--muted); border-color: var(--line); }
+.teaser { margin-top: 1.6rem; }
+.player-card, .chart-card, .figure-card, .ca, .table-scroll, .bib pre { border-color: var(--line); box-shadow: 0 1px 2px rgb(20 18 40 / 0.04), 0 6px 18px rgb(20 18 40 / 0.05); }
+.player-card { padding: 0.8rem; gap: 0.7rem; border-radius: 12px; }
+.seg button { font-size: 0.8125rem; padding: 0.32rem 0.75rem; }
+.select, .btn-ghost { font-size: 0.8125rem; padding: 0.35rem 0.8rem; }
+.parts { gap: 0.8rem; margin-top: 1rem; }
+.parts h3 { font-size: 1rem; }
+.parts p, .tldr-points { font-size: 0.875rem; }
+.tldr-points { gap: 0.55rem; }
+table { font-size: 0.8125rem; }
+th, td { padding: 0.38rem 0.6rem; }
+thead th { background: var(--chip); font-size: 0.6875rem; }
+.caption, .setup-note { font-size: 0.75rem; line-height: 1.5; }
+.rt-title { font-size: 1rem; }
+footer { padding-block: 2.2rem 2rem; font-size: 0.75rem; }
+
+/* U-MVP vs. 3D-GS split slider */
+.stage.split { cursor: ew-resize; touch-action: pan-y; }
+.handle svg { display: block; }
+/* per-scene dumbbells on one PSNR axis (14-34 dB): hollow dot 3D-GS, filled dot U-MVP */
+.vs-chart { width: 100%; max-width: 780px; margin-inline: auto; display: grid; gap: 2px; }
+.vs-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.4rem 1rem; font: 500 var(--s-1) var(--font-mono); color: var(--muted); padding: 0 0.5rem 0.5rem; }
+.vs-head b { color: var(--fg); }
+.vs-key { display: flex; gap: 1rem; }
+.vs-key span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.vs-chart .d { width: 11px; height: 11px; border-radius: 50%; display: inline-block; box-sizing: border-box; }
+.vs-chart .d.gs { background: var(--surface); border: 2px solid var(--muted); }
+.vs-chart .d.um { background: var(--accent); }
+.vs-row {
+  display: grid; grid-template-columns: 8.5rem 1fr 3.3rem 3.3rem 3.5rem; align-items: center; gap: 0.75rem;
+  width: 100%; padding: 0.3rem 0.5rem; border: 0; border-radius: 8px; background: transparent;
+  color: var(--fg); font: 0.875rem var(--font-body); text-align: left; cursor: pointer;
+}
+button.vs-row:hover { background: var(--chip); }
+.vs-row[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.vs-row[aria-pressed="true"] .n { color: var(--accent); font-weight: 600; }
+.vs-row.vs-cols { cursor: default; font: 500 0.6875rem var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.vs-row.mean { cursor: default; font-weight: 600; border-bottom: 1px solid var(--line); border-radius: 8px 8px 0 0; padding-block: 0.45rem 0.6rem; margin-bottom: 0.25rem; }
+.vs-row .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-row .num { font: 0.8125rem var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); }
+.vs-row .num.u { color: var(--fg); }
+.vs-row .num.g { font-weight: 600; color: var(--accent); }
+.vs-row.neg .num.g { color: var(--muted); }
+.vs-row.vs-cols .num { font: inherit; color: var(--muted); }
+.trk, .ax { position: relative; height: 22px; }
+.trk { background:
+  linear-gradient(var(--line), var(--line)) 10% 0 / 1px 100% no-repeat, linear-gradient(var(--line), var(--line)) 30% 0 / 1px 100% no-repeat,
+  linear-gradient(var(--line), var(--line)) 50% 0 / 1px 100% no-repeat, linear-gradient(var(--line), var(--line)) 70% 0 / 1px 100% no-repeat,
+  linear-gradient(var(--line), var(--line)) 90% 0 / 1px 100% no-repeat; }
+.ax span { position: absolute; top: 50%; transform: translate(-50%, -50%); }
+.trk i { position: absolute; top: 50%; }
+.trk .ln { height: 3px; margin-top: -1.5px; border-radius: 2px; background: color-mix(in srgb, var(--accent) 40%, transparent); transition: left 0.4s ease, width 0.4s ease; }
+.vs-row.neg .trk .ln { background: color-mix(in srgb, var(--muted) 40%, transparent); }
+.trk .d { transform: translate(-50%, -50%); transition: left 0.4s ease; }
+.vs-row.mean .trk .d { width: 13px; height: 13px; }
+@media (max-width: 560px) {
+  .vs-row { grid-template-columns: 6.4rem 1fr 3.1rem; gap: 0.5rem; }
+  .vs-row .num:not(.g) { display: none; }
+}
+#vs-rows.collapsed button.vs-row:not([aria-pressed="true"]) { display: none; }
+.vs-more { justify-self: center; margin-top: 0.35rem; padding: 0.35rem 0.9rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font: 500 var(--s-1) var(--font-mono); cursor: pointer; }
+.vs-more:hover { color: var(--fg); border-color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .trk .ln, .trk .d { transition: none; } }
+
+/* section navigation, wide screens only */
+.toc { display: none; }
+@media (min-width: 1300px) {
+  .toc { display: block; position: fixed; top: 50%; transform: translateY(-50%); left: max(16px, calc(50% - 470px - 190px)); width: 150px; z-index: 5; }
+  .toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .toc a { display: flex; align-items: center; gap: 0.55rem; padding: 0.22rem 0.4rem; border-radius: 6px; color: var(--muted); text-decoration: none; font-size: 0.75rem; }
+  .toc a::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--line); flex: none; transition: transform 0.2s, background 0.2s; }
+  .toc a:hover { color: var(--fg); }
+  .toc a.active { color: var(--accent); font-weight: 600; }
+  .toc a.active::before { background: var(--accent); transform: scale(1.4); }
+}
+section[id] { scroll-margin-top: 16px; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+
+
+<nav class="toc" aria-label="Sections"><ol>
+  <li><a href="#tldr">TL;DR</a></li>
+  <li><a href="#vs3dgs">vs. 3D-GS</a></li>
+  <li><a href="#footage">Comparison</a></li>
+  <li><a href="#geometry">3D Gaussians</a></li>
+  <li><a href="#method">Method</a></li>
+  <li><a href="#features">Features</a></li>
+  <li><a href="#results">Results</a></li>
+  <li><a href="#bibtex">BibTeX</a></li>
+</ol></nav>
+<div class="wrap">
+  <details class="prev-work">
+    <summary>Previous work</summary>
+    <ul class="prev-list">
+      <li><a href="https://gynjn.github.io/MVP/" target="_blank" rel="noopener">MVP <em>(CVPR 2026)</em></a></li>
+      <li><a href="https://gynjn.github.io/iLRM/" target="_blank" rel="noopener">iLRM <em>(CVPR 2025)</em></a></li>
+    </ul>
+  </details>
+  <header class="hero">
+    <p class="venue">NeurIPS 2026</p>
+    <h1><span class="name"><span class="u">U</span>-MVP</span><span class="sub">Encode Locally, Decode Globally for Feed-Forward 3D Gaussian Splatting</span></h1>
+    <div class="authors">
+      <span><a href="https://github.com/yang-gwon2" target="_blank" rel="noopener">Seungkwon Yang</a><sup>*</sup></span><span><a href="https://gynjn.github.io/info/" target="_blank" rel="noopener">Gyeongjin Kang</a><sup>*</sup></span><span><a href="https://github.com/HwasikJeong" target="_blank" rel="noopener">Hwasik Jeong</a></span>
+      <span><a href="https://namul2.github.io/" target="_blank" rel="noopener">Byeongjin Kang</a></span><span><a href="https://github.com/Hyeongbhin-Cho" target="_blank" rel="noopener">Hyeongbhin Cho</a></span><span><a href="https://silverbottlep.github.io/index.html" target="_blank" rel="noopener">Eunbyung Park</a><sup>†</sup></span>
+    </div>
+    <p class="affil">Yonsei University<small><sup>*</sup>Equal contribution &nbsp; <sup>†</sup>Corresponding author</small></p>
+    <nav class="links" aria-label="Resources">
+      <span class="pill" aria-disabled="true">Paper <em>soon</em></span>
+      <span class="pill" aria-disabled="true">arXiv <em>soon</em></span>
+      <a class="pill" href="https://github.com/yang-gwon2/UMVP" target="_blank" rel="noopener">Code</a>
+    </nav>
+  </header>
+
+  <div class="teaser">
+    <div class="tz">
+      <figure class="tz-in">
+        <div class="tz-stack" id="tz-stack"><img src="assets/teaser/139/in0.jpg" alt="" width="240" height="136"><img src="assets/teaser/139/in1.jpg" alt="" width="240" height="136"><img src="assets/teaser/139/in2.jpg" alt="" width="240" height="136"><span class="tz-dots" aria-hidden="true">⋯</span><img src="assets/teaser/139/in3.jpg" alt="" width="240" height="136"></div>
+        <figcaption>32 posed input views</figcaption>
+      </figure>
+      <div class="tz-arrow" aria-hidden="true"><span class="tz-name">U-MVP</span><svg viewBox="0 0 48 16" width="48" height="16"><path d="M2 8h40M34 2l8 6-8 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tz-time">one forward pass<br>0.12 s</span></div>
+      <figure class="tz-out">
+        <video id="teaser" src="assets/v/139/umvp.mp4" poster="assets/v/139/poster.jpg" autoplay muted playsinline preload="metadata" aria-label="U-MVP rendering of the Topiary scene along the captured camera path"></video>
+        <figcaption>Rendered novel views</figcaption>
+      </figure>
+    </div>
+    <div class="seg tz-scenes" id="tz-scenes" role="group" aria-label="Teaser scene"></div>
+    <p class="caption">From 32 posed images of a DL3DV benchmark scene, U-MVP predicts 3D Gaussians in a single forward pass (0.12 s) and renders them along the captured camera path.</p>
+  </div>
+
+  <div class="tldr">
+    <div><b><span class="k" style="background:var(--fa)"></span>Encode locally</b><p>Frame-wise attention in the encoder keeps per-view detail at full resolution.</p></div>
+    <div><b><span class="k" style="background:var(--ga)"></span>Decode globally</b><p>Multi-view attention in the decoder reasons about cross-view geometry.</p></div>
+    <div><b><span class="k" style="background:var(--gs)"></span>16 to 256 views</b><p>Group-and-swap attention at the bottleneck keeps dense inputs affordable.</p></div>
+  </div>
+
+  <section id="tldr">
+    <div class="section-head"><p class="eyebrow">TL;DR</p></div>
+    <ol class="tldr-points">
+      <li><b>Cross-view reasoning happens late, but compute goes early.</b> Analyzing a multi-view 3DGS transformer (MVP), we find that early layers mostly build per-frame features while cross-view reasoning emerges in later layers, yet 52–66% of the inference time goes to frame-wise feature aggregation.</li>
+      <li><b>So encode locally, decode globally.</b> U-MVP uses a frame-wise encoder, a cross-view decoder, skip-connected fusion and a group-swap bottleneck. On DL3DV it achieves the highest PSNR among the compared feed-forward methods from 16 to 256 input views, and it is faster than MVP at every tested view count, now spending about 70% of its time in the transformer blocks.</li>
+    </ol>
+    <figure class="ca">
+      <figcaption><b>Compute allocation, reversed.</b> Share of inference time spent in the transformer blocks versus the multi-scale aggregation path (MVP's PFA module; U-MVP's skip fusion and transposed convolutions). Paper Table 8, single RTX PRO 6000.</figcaption>
+      <div class="ca-legend"><span><i class="tb"></i>Transformer blocks</span><span><i class="ag"></i>Aggregation</span></div>
+      <div class="ca-grid">
+        <div class="ca-v">16 views</div>
+        <div class="ca-m">MVP</div><div class="ca-bar" role="img" aria-label="MVP at 16 views: transformer blocks 34%, aggregation 66%"><i class="tb" style="width:34%">34%</i><i class="ag" style="width:66%">66%</i></div>
+        <div class="ca-m ours">U-MVP</div><div class="ca-bar ours" role="img" aria-label="U-MVP at 16 views: transformer blocks 72%, aggregation 28%"><i class="tb" style="width:72%">72%</i><i class="ag" style="width:28%">28%</i></div>
+        <div class="ca-v">32 views</div>
+        <div class="ca-m">MVP</div><div class="ca-bar" role="img" aria-label="MVP at 32 views: transformer blocks 34%, aggregation 66%"><i class="tb" style="width:34%">34%</i><i class="ag" style="width:66%">66%</i></div>
+        <div class="ca-m ours">U-MVP</div><div class="ca-bar ours" role="img" aria-label="U-MVP at 32 views: transformer blocks 70%, aggregation 30%"><i class="tb" style="width:70%">70%</i><i class="ag" style="width:30%">30%</i></div>
+        <div class="ca-v">64 views</div>
+        <div class="ca-m">MVP</div><div class="ca-bar" role="img" aria-label="MVP at 64 views: transformer blocks 38%, aggregation 62%"><i class="tb" style="width:38%">38%</i><i class="ag" style="width:62%">62%</i></div>
+        <div class="ca-m ours">U-MVP</div><div class="ca-bar ours" role="img" aria-label="U-MVP at 64 views: transformer blocks 71%, aggregation 29%"><i class="tb" style="width:71%">71%</i><i class="ag" style="width:29%">29%</i></div>
+        <div class="ca-v">128 views</div>
+        <div class="ca-m">MVP</div><div class="ca-bar" role="img" aria-label="MVP at 128 views: transformer blocks 44%, aggregation 56%"><i class="tb" style="width:44%">44%</i><i class="ag" style="width:56%">56%</i></div>
+        <div class="ca-m ours">U-MVP</div><div class="ca-bar ours" role="img" aria-label="U-MVP at 128 views: transformer blocks 72%, aggregation 28%"><i class="tb" style="width:72%">72%</i><i class="ag" style="width:28%">28%</i></div>
+        <div class="ca-v">192 views</div>
+        <div class="ca-m">MVP</div><div class="ca-bar" role="img" aria-label="MVP at 192 views: transformer blocks 48%, aggregation 52%"><i class="tb" style="width:48%">48%</i><i class="ag" style="width:52%">52%</i></div>
+        <div class="ca-m ours">U-MVP</div><div class="ca-bar ours" role="img" aria-label="U-MVP at 192 views: transformer blocks 74%, aggregation 26%"><i class="tb" style="width:74%">74%</i><i class="ag" style="width:26%">26%</i></div>
+      </div>
+    </figure>
+  </section>
+
+  <section id="vs3dgs">
+    <div class="section-head">
+      <p class="eyebrow">Feed-forward vs. per-scene optimization · 16 and 32 input views</p>
+      <h2>U-MVP against optimized 3D-GS</h2>
+      <p class="prose">Both methods get the same 16 or 32 input frames and are rendered along the same camera path, following the scene's captured trajectory. 3D-GS is optimized on each scene for 30k iterations; U-MVP is one forward pass of a single checkpoint for both view counts. Drag the divider to compare.</p>
+    </div>
+    <div class="player-card">
+      <div class="controls">
+        <div class="ctl-group" role="group" aria-label="Input views">
+          <span class="ctl-label">Input views</span>
+          <div class="seg" id="vs-views"><button type="button" data-v="16" aria-pressed="false">16</button><button type="button" data-v="32" aria-pressed="true">32</button></div>
+        </div>
+        <div class="ctl-group">
+          <label class="ctl-label" for="vs-scene">Scene</label>
+          <select id="vs-scene" class="select"></select>
+        </div>
+      </div>
+
+      <div class="stage split" id="vs-stage">
+        <video id="vs-left" muted loop playsinline preload="none"></video>
+        <video id="vs-right" class="top" muted loop playsinline preload="none"></video>
+        <div class="divider" aria-hidden="true"></div>
+        <button class="handle" id="vs-handle" type="button" role="slider" aria-label="Divider position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+          <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><path d="M6 1 1 6l5 5M12 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <span class="tag left" id="vs-tag-l">3D-GS</span>
+        <span class="tag right" id="vs-tag-r">U-MVP (Ours)</span>
+      </div>
+
+      <div class="transport">
+        <button class="icon-btn" id="vs-play" type="button" aria-label="Pause">
+          <svg id="vs-ico" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="1" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="8.5" y="1" width="3.5" height="12" rx="1" fill="currentColor"/></svg>
+        </button>
+        <input class="scrub" id="vs-scrub" type="range" min="0" max="1000" value="0" aria-label="Video position">
+        <span class="time" id="vs-time">0.0 s</span>
+      </div>
+
+      <div class="vs-chart">
+        <div class="vs-head">
+          <span>PSNR (dB) · <b id="vs-chart-v">32</b> input views</span>
+          <span class="vs-key"><span><i class="d gs"></i>3D-GS</span><span><i class="d um"></i>U-MVP (Ours)</span></span>
+        </div>
+        <div class="vs-row vs-cols" aria-hidden="true"><span class="n">Scene</span><span class="ax" id="vs-ax"></span><span class="num">3D-GS</span><span class="num">Ours</span><span class="num g">Δ</span></div>
+        <div id="vs-rows" class="collapsed" role="group" aria-label="Scene"></div>
+        <button type="button" class="vs-more" id="vs-more" aria-expanded="false" aria-controls="vs-rows"></button>
+      </div>
+      <p class="setup-note">Inputs are the k-means 16 / 32 frames of the DL3DV benchmark protocol. PSNR is measured on the benchmark's standard test frames (every 8th frame, never an input): per scene for the scenes listed, and over all 140 scenes in the top row. The videos for 16 and 32 views share one camera path (the 32-view path) at 960×544 with the footage's focal length. 3D-GS uses the reference implementation with default hyperparameters.</p>
+    </div>
+  </section>
+
+  <section id="footage">
+    <div class="section-head">
+      <p class="eyebrow">Comparison · same 32 input views</p>
+      <h2>Compare against the baselines</h2>
+      <p class="prose">Held-out frames from ten other DL3DV benchmark scenes, rendered by every method from the same 32 input frames, next to the real footage. Long-LRM, MVP and U-MVP run at 960×544; tttLRM runs at its native 960×536 and is resized for display. Error maps show the mean absolute RGB difference on one colour scale per scene. Hover or drag on any image to zoom the same spot in all of them.</p>
+    </div>
+    <div class="player-card">
+      <div class="controls">
+        <div class="ctl-group" role="group" aria-label="Frame">
+          <span class="ctl-label">Frame</span>
+          <div class="seg" id="still-frame"></div>
+        </div>
+        <div class="ctl-group">
+          <label class="ctl-label" for="still-scene">Scene</label>
+          <select id="still-scene" class="select"></select>
+        </div>
+      </div>
+      <div class="stills" id="stills"></div>
+    </div>
+  </section>
+
+  <section id="geometry">
+    <div class="section-head">
+      <p class="eyebrow">Geometry</p>
+      <h2>The 3D Gaussians, as points</h2>
+      <p class="prose">U-MVP's predicted Gaussian centres from one forward pass over 16 or 32 posed input views, each coloured with its own predicted colour. Pink frusta are the input cameras. A light filter removes centres that no other input view agrees with, flying pixels at sharp depth edges and the least opaque 20%. No ground-truth geometry is used.</p>
+    </div>
+    <div class="player-card" id="pts" data-scenes='[{"id":"099","name":"Bookshelf"},{"id":"139","name":"Topiary"},{"id":"121","name":"Temple shrine"},{"id":"134","name":"Museum dresses"},{"id":"055","name":"Furniture shop"},{"id":"073","name":"Tiger garden"},{"id":"123","name":"Field gun"}]'>
+      <div class="controls">
+        <div class="ctl-group" role="group" aria-label="Input views">
+          <span class="ctl-label">Input views</span>
+          <div class="seg" id="pts-views"><button type="button" data-v="16" aria-pressed="false">16</button><button type="button" data-v="32" aria-pressed="true">32</button></div>
+        </div>
+        <div class="ctl-group">
+          <label class="ctl-label" for="pts-scene">Scene</label>
+          <select id="pts-scene" class="select"></select>
+          <button type="button" class="btn-ghost" id="pts-reset">Reset view</button>
+        </div>
+      </div>
+      <div class="pts-stage">
+        <div class="pts-strip" aria-label="Input views"></div>
+        <canvas aria-label="Interactive point cloud of the predicted Gaussian centres"></canvas>
+        <div class="pts-hint">drag: rotate · scroll / pinch: zoom · right- or shift-drag: pan</div>
+        <div class="pts-busy">Loading point cloud…</div>
+      </div>
+      <p class="pts-info"></p>
+    </div>
+  </section>
+
+  <section id="method">
+    <div class="section-head">
+      <p class="eyebrow">Method</p>
+      <h2>A U-shaped multi-view transformer</h2>
+    </div>
+    <div class="figure-card"><img src="assets/architecture.jpg" loading="lazy" decoding="async" alt="U-MVP architecture: four patchified input views enter frame-attention encoder stages with conv downsampling, a bottleneck of frame, group and global attention, decoder stages with group and frame attention fused with encoder features through residual convolution units, and a linear head producing 3D Gaussians, shown as a coloured point cloud of the scene." width="2400" height="780"></div>
+    <div class="parts">
+      <div style="--c: var(--fa)"><h3>Frame-wise encoder</h3><p>Each view is processed on its own with frame attention across three resolution levels, extracting multi-resolution per-view features.</p></div>
+      <div style="--c: var(--ga)"><h3>Cross-view decoder</h3><p>Group and global attention bring in multi-view context while the decoder restores spatial resolution.</p></div>
+      <div style="--c: var(--gs)"><h3>Skip fusion and Gaussian head</h3><p>Encoder features rejoin the decoder through residual convolution units; a per-pixel linear head predicts the 3D Gaussians.</p></div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="section-head">
+      <p class="eyebrow">Features · 16 input views</p>
+      <h2>Sharper features before the Gaussian head</h2>
+      <p class="prose">PCA of the per-pixel features that enter the Gaussian head, for four of the sixteen input views. One PCA is fit over all input views for each model, and its top three components are shown as RGB, so colours are consistent across views. U-MVP's skip-connected decoder keeps fine structure such as shelf edges, leaves and carvings that MVP's features blur.</p>
+    </div>
+    <div class="player-card">
+      <div class="controls" style="justify-content: center">
+        <div class="seg" id="pca-scene" role="group" aria-label="Scene"></div>
+      </div>
+      <div class="pca-fig">
+        <div class="pca-labels" aria-hidden="true"><span>Input</span><span>MVP</span><span class="ours">Ours</span></div>
+        <img id="pca-img" src="assets/pca/099.jpg" loading="lazy" decoding="async" alt="" width="1938" height="828">
+      </div>
+    </div>
+  </section>
+
+  <section id="results">
+    <div class="section-head">
+      <p class="eyebrow">Quantitative results · DL3DV benchmark, 960×540</p>
+      <h2>Quality keeps rising with more views</h2>
+    </div>
+    <div class="results-grid">
+      <div class="chart-card">
+        <svg id="chart" viewBox="0 0 720 300" role="img" aria-label="PSNR versus number of input views on DL3DV for U-MVP, MVP, tttLRM, iLRM, Long-LRM and 3D-GS"></svg>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="table-scroll">
+        <table id="table">
+          <thead><tr><th>Method</th><th>16 views</th><th>32 views</th><th>64 views</th><th>128 views</th><th>192 views</th><th>256 views</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="caption">PSNR (dB) from Tables 1 and 2 of the paper; 3D-GS is optimized for 30k iterations per scene. The released Long-LRM checkpoint produces blank frames at 192 and 256 views (N/A).</p>
+      <h3 class="rt-title">Reconstruction time ↓</h3>
+      <div class="chart-card">
+        <svg id="rt-chart" viewBox="0 0 720 320" role="img" aria-label="Reconstruction time versus number of input views, log-log scale, for U-MVP and MVP in eager and compiled mode, tttLRM, iLRM and Long-LRM"></svg>
+        <div class="legend" id="rt-legend"></div>
+      </div>
+      <p class="caption">Log-log scale. MVP and U-MVP: our timing in eager mode (dashed) and with <code>torch.compile</code> (solid). Other methods: paper Tables 1–2 (one B200).</p>
+    </div>
+  </section>
+
+  <section id="bibtex">
+    <div class="section-head"><p class="eyebrow">Citation</p></div>
+    <div class="bib">
+      <button class="copy" id="copy" type="button">Copy</button>
+<pre id="bibtext">@inproceedings{yang2026umvp,
+  title     = {U-MVP: Encode Locally, Decode Globally for Feed-Forward 3D Gaussian Splatting},
+  author    = {Yang, Seungkwon and Kang, Gyeongjin and Jeong, Hwasik and
+               Kang, Byeongjin and Cho, Hyeongbhin and Park, Eunbyung},
+  booktitle = {Advances in Neural Information Processing Systems},
+  year      = {2026}
+}</pre>
+    </div>
+  </section>
+
+  <footer>Yonsei University · Videos rendered from the released checkpoints of each method.</footer>
+</div>
+
+<script>
+(() => {
+  /*SCENES*/const SCENES = [
+    {"id": "099", "name": "Bookshelf", "vmax": 0.1307, "psnr": {"mvp": 30.96, "llrm": 27.87, "tttlrm": 28.81, "umvp": 31.47}, "mae": {"mvp": 0.0218, "llrm": 0.029, "tttlrm": 0.0265, "umvp": 0.0207}},
+    {"id": "139", "name": "Topiary", "vmax": 0.183, "psnr": {"mvp": 27.82, "llrm": 25.1, "tttlrm": 26.55, "umvp": 28.52}, "mae": {"mvp": 0.0248, "llrm": 0.0345, "tttlrm": 0.0286, "umvp": 0.0236}},
+    {"id": "121", "name": "Temple shrine", "vmax": 0.1843, "psnr": {"mvp": 26.84, "llrm": 23.64, "tttlrm": 26.03, "umvp": 27.29}, "mae": {"mvp": 0.0295, "llrm": 0.0443, "tttlrm": 0.0338, "umvp": 0.028}},
+    {"id": "123", "name": "Field gun", "vmax": 0.1725, "psnr": {"mvp": 29.7, "llrm": 26.43, "tttlrm": 28.46, "umvp": 30.33}, "mae": {"mvp": 0.0208, "llrm": 0.0294, "tttlrm": 0.024, "umvp": 0.0198}},
+    {"id": "134", "name": "Museum dresses", "vmax": 0.1739, "psnr": {"mvp": 29.22, "llrm": 26.1, "tttlrm": 27.69, "umvp": 29.91}, "mae": {"mvp": 0.0204, "llrm": 0.0297, "tttlrm": 0.0244, "umvp": 0.0192}},
+    {"id": "005", "name": "Banquet hall", "vmax": 0.1268, "psnr": {"mvp": 30.33, "llrm": 27.41, "tttlrm": 28.56, "umvp": 31.03}, "mae": {"mvp": 0.0193, "llrm": 0.0271, "tttlrm": 0.0241, "umvp": 0.0183}},
+    {"id": "096", "name": "Playground", "vmax": 0.2105, "psnr": {"mvp": 26.25, "llrm": 23.53, "tttlrm": 25.49, "umvp": 26.85}, "mae": {"mvp": 0.0295, "llrm": 0.0424, "tttlrm": 0.0337, "umvp": 0.0278}},
+    {"id": "020", "name": "Carousel", "vmax": 0.2314, "psnr": {"mvp": 25.26, "llrm": 22.83, "tttlrm": 24.96, "umvp": 25.7}, "mae": {"mvp": 0.0324, "llrm": 0.0452, "tttlrm": 0.0358, "umvp": 0.0309}},
+    {"id": "107", "name": "Steakhouse", "vmax": 0.2327, "psnr": {"mvp": 25.71, "llrm": 22.96, "tttlrm": 24.67, "umvp": 25.91}, "mae": {"mvp": 0.0333, "llrm": 0.0454, "tttlrm": 0.0382, "umvp": 0.0325}},
+    {"id": "095", "name": "Office tower", "vmax": 0.2471, "psnr": {"mvp": 27.52, "llrm": 24.94, "tttlrm": 26.5, "umvp": 27.98}, "mae": {"mvp": 0.0307, "llrm": 0.0379, "tttlrm": 0.033, "umvp": 0.0302}},
+    {"id": "050", "name": "Glass garden", "vmax": 0.2353, "psnr": {"mvp": 24.62, "llrm": 21.99, "tttlrm": 23.64, "umvp": 24.93}, "mae": {"mvp": 0.0393, "llrm": 0.0551, "tttlrm": 0.0452, "umvp": 0.0382}},
+  ];/*END*/
+  const METHODS = { gt: "Ground truth", mvp: "MVP", llrm: "Long-LRM", tttlrm: "tttLRM", umvp: "U-MVP (Ours)" };
+  const $ = (id) => document.getElementById(id);
+  const watch = (el, cb, margin = "0px") => new IntersectionObserver(([e]) => cb(e.isIntersecting), { rootMargin: margin }).observe(el);
+  // off-screen videos pause, so at most the one in view is decoding
+  const teaser = $("teaser");
+  watch(teaser, (on) => { if (on) { const p = teaser.play(); if (p) p.catch(() => {}); } else teaser.pause(); });
+  // teaser scenes: each plays once, then the next one loads (inputs swap with it)
+  const TEASER = [["139", "Topiary"], ["121", "Temple shrine"], ["005", "Banquet hall"]];
+  let tzi = 0;
+  $("tz-scenes").innerHTML = TEASER.map(([id, n], i) => `<button type="button" data-i="${i}" aria-pressed="${i === 0}">${n}</button>`).join("");
+  function tzShow(i) {
+    tzi = i; const [id, n] = TEASER[i];
+    $("tz-stack").querySelectorAll("img").forEach((im, j) => { im.src = `assets/teaser/${id}/in${j}.jpg`; });
+    teaser.poster = `assets/v/${id}/poster.jpg`; teaser.src = `assets/v/${id}/umvp.mp4`;
+    teaser.setAttribute("aria-label", `U-MVP rendering of the ${n} scene along the captured camera path`);
+    $("tz-scenes").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.i) === i)));
+    const p = teaser.play(); if (p) p.catch(() => {});
+  }
+  $("tz-scenes").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => tzShow(Number(b.dataset.i))));
+  teaser.addEventListener("ended", () => tzShow((tzi + 1) % TEASER.length));
+  function syncPressed(container, key, val) {
+    container.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset[key] === val)));
+  }
+
+  // ---- stills against the footage ----
+  /*STILLS*/const STILLS = [{"id": "022", "name": "Bridal salon", "vmax": 0.2418, "frames": [{"t": 1.1, "psnr": {"mvp": 29.79, "llrm": 26.51, "tttlrm": 28.29, "umvp": 31.41}}, {"t": 6.1, "psnr": {"mvp": 24.12, "llrm": 23.81, "tttlrm": 23.6, "umvp": 26.27}}, {"t": 9.7, "psnr": {"mvp": 26.41, "llrm": 25.29, "tttlrm": 25.76, "umvp": 29.06}}]}, {"id": "016", "name": "Dinosaur skeleton", "vmax": 0.1686, "frames": [{"t": 3.6, "psnr": {"mvp": 30.48, "llrm": 29.22, "tttlrm": 30.23, "umvp": 32.28}}, {"t": 7.2, "psnr": {"mvp": 30.09, "llrm": 29.13, "tttlrm": 29.84, "umvp": 31.9}}, {"t": 9.7, "psnr": {"mvp": 25.05, "llrm": 23.73, "tttlrm": 22.99, "umvp": 27.75}}]}, {"id": "068", "name": "Glass entrance", "vmax": 0.1712, "frames": [{"t": 4.3, "psnr": {"mvp": 25.46, "llrm": 24.22, "tttlrm": 25.26, "umvp": 26.85}}, {"t": 6.0, "psnr": {"mvp": 27.29, "llrm": 26.31, "tttlrm": 26.72, "umvp": 29.04}}, {"t": 7.7, "psnr": {"mvp": 32.1, "llrm": 29.37, "tttlrm": 30.26, "umvp": 33.74}}]}, {"id": "133", "name": "Lobby", "vmax": 0.1438, "frames": [{"t": 3.0, "psnr": {"mvp": 33.2, "llrm": 29.4, "tttlrm": 30.87, "umvp": 34.0}}, {"t": 7.0, "psnr": {"mvp": 25.18, "llrm": 24.46, "tttlrm": 25.54, "umvp": 26.98}}, {"t": 8.3, "psnr": {"mvp": 28.34, "llrm": 26.47, "tttlrm": 27.51, "umvp": 29.85}}]}, {"id": "030", "name": "Appliance store", "vmax": 0.2105, "frames": [{"t": 0.7, "psnr": {"mvp": 24.92, "llrm": 23.68, "tttlrm": 24.17, "umvp": 26.74}}, {"t": 2.9, "psnr": {"mvp": 24.21, "llrm": 23.29, "tttlrm": 23.86, "umvp": 24.98}}, {"t": 8.7, "psnr": {"mvp": 21.65, "llrm": 21.4, "tttlrm": 21.7, "umvp": 22.52}}]}, {"id": "116", "name": "Garden atrium", "vmax": 0.1516, "frames": [{"t": 4.5, "psnr": {"mvp": 28.53, "llrm": 25.74, "tttlrm": 27.53, "umvp": 29.49}}, {"t": 7.5, "psnr": {"mvp": 32.89, "llrm": 26.94, "tttlrm": 28.17, "umvp": 34.15}}, {"t": 9.7, "psnr": {"mvp": 30.62, "llrm": 27.4, "tttlrm": 28.74, "umvp": 31.61}}]}, {"id": "045", "name": "Patio lounge", "vmax": 0.2261, "frames": [{"t": 2.3, "psnr": {"mvp": 26.9, "llrm": 25.03, "tttlrm": 26.66, "umvp": 27.76}}, {"t": 6.1, "psnr": {"mvp": 25.54, "llrm": 21.63, "tttlrm": 24.29, "umvp": 26.26}}, {"t": 8.0, "psnr": {"mvp": 24.67, "llrm": 23.25, "tttlrm": 24.37, "umvp": 25.87}}]}, {"id": "111", "name": "Bronze sculpture", "vmax": 0.1294, "frames": [{"t": 6.4, "psnr": {"mvp": 27.5, "llrm": 25.71, "tttlrm": 27.03, "umvp": 28.73}}, {"t": 8.0, "psnr": {"mvp": 31.03, "llrm": 27.06, "tttlrm": 28.77, "umvp": 31.8}}, {"t": 9.5, "psnr": {"mvp": 28.35, "llrm": 26.29, "tttlrm": 27.39, "umvp": 29.04}}]}, {"id": "069", "name": "Outdoor gym", "vmax": 0.2353, "frames": [{"t": 1.3, "psnr": {"mvp": 26.92, "llrm": 23.28, "tttlrm": 25.3, "umvp": 27.85}}, {"t": 6.3, "psnr": {"mvp": 26.45, "llrm": 23.82, "tttlrm": 25.79, "umvp": 27.22}}, {"t": 9.3, "psnr": {"mvp": 26.23, "llrm": 24.46, "tttlrm": 25.78, "umvp": 27.08}}]}, {"id": "122", "name": "Library tree", "vmax": 0.1203, "frames": [{"t": 4.5, "psnr": {"mvp": 32.43, "llrm": 28.01, "tttlrm": 30.56, "umvp": 33.18}}, {"t": 6.1, "psnr": {"mvp": 30.97, "llrm": 26.54, "tttlrm": 28.78, "umvp": 32.01}}, {"t": 7.8, "psnr": {"mvp": 32.27, "llrm": 28.23, "tttlrm": 30.07, "umvp": 32.87}}]}];/*END*/
+  let stillScene = STILLS[0].id, stillFrame = 1;
+  const stills = $("stills");
+  STILLS.forEach((s) => { const o = document.createElement("option"); o.value = s.id; o.textContent = s.name; $("still-scene").appendChild(o); });
+  $("still-scene").addEventListener("change", (e) => { stillScene = e.target.value; drawStills(); });
+  function drawStills() {
+    const frames = (STILLS.find((x) => x.id === stillScene) || {}).frames || [];
+    $("still-frame").innerHTML = frames.map((f, k) =>
+      `<button type="button" id="still-frame-${k}" data-k="${k}" aria-pressed="${k === stillFrame}">${k + 1}</button>`).join("");
+    $("still-frame").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { stillFrame = Number(b.dataset.k); drawStills(); }));
+    const f = frames[stillFrame]; if (!f) return;
+    const s = STILLS.find((x) => x.id === stillScene), base = `assets/img/${stillScene}/f${stillFrame}_`;
+    const order = ["gt", "mvp", "llrm", "tttlrm", "umvp"];
+    const best = Math.max(...Object.values(f.psnr));
+    const tile = (file, col, row, label, value, ours) =>
+      `<figure class="cell${ours ? " ours" : ""}" style="--col:${col};--row:${row}"><div class="zt" style="background-image:url('${base}${file}.jpg')"><img src="${base}${file}.jpg" alt="${label}" width="960" height="544" loading="lazy" draggable="false"></div><figcaption><b>${label}</b><span class="v">${value}</span></figcaption></figure>`;
+    stills.innerHTML = order.map((m, i) => tile(m, i + 1, 1, METHODS[m], m === "gt" ? "footage" : `${f.psnr[m].toFixed(2)} dB${f.psnr[m] === best ? " ★" : ""}`, m === "umvp")).join("")
+      + order.slice(1).map((m, i) => tile(`err_${m}`, i + 2, 2, `${METHODS[m].replace(" (Ours)", "")} error`, "", m === "umvp")).join("")
+      + `<div class="cell scale-cell" style="--col:1;--row:2"><div class="errbar"><span>0</span><i aria-hidden="true"></i><span>${s.vmax.toFixed(2)}</span><small>mean |render − footage| over RGB</small></div></div>`;
+  }
+  // synced zoom: the pointer position (relative to the tile under it) zooms every tile to the same spot
+  function zoomAt(e) {
+    const t = e.target.closest(".zt"); if (!t) { stills.classList.remove("zooming"); return; }
+    const r = t.getBoundingClientRect();
+    stills.style.setProperty("--zx", Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)).toFixed(4));
+    stills.style.setProperty("--zy", Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)).toFixed(4));
+    stills.classList.add("zooming");
+  }
+  stills.addEventListener("pointermove", zoomAt);
+  stills.addEventListener("pointerdown", zoomAt);
+  ["pointerleave", "pointerup", "pointercancel"].forEach((ev) => stills.addEventListener(ev, (e) => { if (ev !== "pointerup" || e.pointerType !== "mouse") stills.classList.remove("zooming"); }));
+  watch(stills, (on) => { if (on && !stills.innerHTML) drawStills(); }, "600px");
+
+  // ---- U-MVP vs. 3D-GS: split slider over two synced videos (3D-GS left, U-MVP right) ----
+  /*VS*/const VS = [
+    {"id": "051", "name": "Market storefront", "psnr": {"gs16": 18.69, "umvp16": 22.75, "gs32": 21.37, "umvp32": 25.43}},
+    {"id": "013", "name": "Brick campus", "psnr": {"gs16": 20.66, "umvp16": 25.03, "gs32": 23.37, "umvp32": 26.87}},
+    {"id": "009", "name": "Park statue", "psnr": {"gs16": 19.08, "umvp16": 22.77, "gs32": 21.55, "umvp32": 24.58}},
+    {"id": "139", "name": "Topiary", "psnr": {"gs16": 20.04, "umvp16": 25.37, "gs32": 24.87, "umvp32": 27.85}},
+    {"id": "075", "name": "Glass lounge", "psnr": {"gs16": 19.93, "umvp16": 25.52, "gs32": 21.73, "umvp32": 27.58}},
+    {"id": "107", "name": "Steakhouse", "psnr": {"gs16": 16.94, "umvp16": 22.36, "gs32": 19.31, "umvp32": 24.77}},
+    {"id": "038", "name": "Honor display", "psnr": {"gs16": 22.4, "umvp16": 26.23, "gs32": 24.42, "umvp32": 28.34}},
+    {"id": "065", "name": "Kids' classroom", "psnr": {"gs16": 25.55, "umvp16": 29.95, "gs32": 29.31, "umvp32": 33.02}},
+  ];/*END*/
+  {
+    const vl = $("vs-left"), vr = $("vs-right"), stage = $("vs-stage"), handle = $("vs-handle");
+    let vsScene = VS[0].id, vsViews = "32", vsPlaying = true, visible = false, dragging = false;
+    $("vs-scene").innerHTML = VS.map((s) => `<option value="${s.id}">${s.name}</option>`).join("");
+    const both = (f) => [vl, vr].forEach(f);
+    const playBoth = () => both((v) => { const p = v.play(); if (p) p.catch(() => {}); });
+    const run = () => (vsPlaying && visible ? playBoth() : both((v) => v.pause()));
+
+    // dumbbell rows, built once so the dots glide when 16 <-> 32 views is toggled
+    const LO = 14, HI = 34, pos = (p) => `${((p - LO) / (HI - LO)) * 100}%`;
+    // top row: the whole DL3DV benchmark (140 scenes, standard test frames), paper Table 1 = RES below
+    const MEAN = { id: "mean", name: "All 140 scenes", psnr: { gs16: 21.48, umvp16: 23.91, gs32: 24.43, umvp32: 26.16 } };
+    $("vs-ax").innerHTML = [16, 20, 24, 28, 32].map((t) => `<span style="left:${pos(t)}">${t}</span>`).join("");
+    const cells = '<span class="n"></span><span class="trk"><i class="ln"></i><i class="d gs"></i><i class="d um"></i></span><span class="num"></span><span class="num u"></span><span class="num g"></span>';
+    const rows = [MEAN, ...VS].map((s) => {
+      const r = document.createElement(s === MEAN ? "div" : "button");
+      r.className = s === MEAN ? "vs-row mean" : "vs-row";
+      r.innerHTML = cells; r.querySelector(".n").textContent = s.name;
+      if (s !== MEAN) { r.type = "button"; r.addEventListener("click", () => { vsScene = s.id; $("vs-scene").value = s.id; load(false); }); }
+      $("vs-rows").appendChild(r);
+      return [s, r];
+    });
+    // collapsed: only the mean and the scene in the player; the button reveals every scene
+    const more = $("vs-more");
+    const setMore = (open) => {
+      $("vs-rows").classList.toggle("collapsed", !open);
+      more.setAttribute("aria-expanded", String(open));
+      more.textContent = open ? "Show less ▴" : `Show all ${VS.length} scenes ▾`;
+    };
+    more.addEventListener("click", () => setMore(more.getAttribute("aria-expanded") !== "true"));
+    setMore(false);
+    function drawTable() {
+      $("vs-chart-v").textContent = vsViews;
+      rows.forEach(([s, r]) => {
+        const g = s.psnr[`gs${vsViews}`], u = s.psnr[`umvp${vsViews}`];
+        const [ln, dg, du] = r.querySelectorAll(".trk i"), [ng, nu, nd] = r.querySelectorAll(".num");
+        dg.style.left = pos(g); du.style.left = pos(u);
+        ln.style.left = pos(Math.min(g, u)); ln.style.width = `${(Math.abs(u - g) / (HI - LO)) * 100}%`;
+        ng.textContent = g.toFixed(2); nu.textContent = u.toFixed(2);
+        nd.textContent = `${u >= g ? "+" : "−"}${Math.abs(u - g).toFixed(2)}`;
+        r.classList.toggle("neg", u < g);
+        if (s !== MEAN) r.setAttribute("aria-pressed", String(s.id === vsScene));
+        r.title = `${s.name}, ${vsViews} views: 3D-GS ${g.toFixed(2)} dB, U-MVP ${u.toFixed(2)} dB`;
+      });
+    }
+
+    // keepTime: switching 16 <-> 32 views stays on the same moment of the path
+    function load(keepTime) {
+      const t = keepTime ? vl.currentTime : 0;
+      vl.src = `assets/vs/${vsScene}/gs${vsViews}.mp4`;
+      vr.src = `assets/vs/${vsScene}/umvp${vsViews}.mp4`;
+      both((v) => v.addEventListener("loadedmetadata", () => { v.currentTime = t; }, { once: true }));
+      $("vs-tag-l").textContent = `3D-GS · ${vsViews} views`;
+      $("vs-tag-r").textContent = `U-MVP · ${vsViews} views`;
+      syncPressed($("vs-views"), "v", vsViews);
+      drawTable();
+      run();
+    }
+
+    // the left video is the clock; the right one is pulled back whenever it drifts
+    function tick() {
+      if (visible && vl.duration) {
+        if (!vl.seeking && !vr.seeking && Math.abs(vr.currentTime - vl.currentTime) > 0.08) vr.currentTime = vl.currentTime;
+        $("vs-scrub").value = String(Math.round((vl.currentTime / vl.duration) * 1000));
+        $("vs-time").textContent = `${vl.currentTime.toFixed(1)} s`;
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+    vl.addEventListener("waiting", () => vr.pause());
+    vl.addEventListener("playing", () => { if (vsPlaying && visible) { const p = vr.play(); if (p) p.catch(() => {}); } });
+
+    const setSplit = (pct) => {
+      pct = Math.min(100, Math.max(0, pct));
+      stage.style.setProperty("--split", `${pct}%`);
+      handle.setAttribute("aria-valuenow", String(Math.round(pct)));
+    };
+    const splitAt = (e) => { const r = stage.getBoundingClientRect(); setSplit(((e.clientX - r.left) / r.width) * 100); };
+    stage.addEventListener("pointerdown", (e) => { dragging = true; stage.setPointerCapture(e.pointerId); splitAt(e); });
+    stage.addEventListener("pointermove", (e) => { if (dragging) splitAt(e); });
+    ["pointerup", "pointercancel"].forEach((ev) => stage.addEventListener(ev, () => { dragging = false; }));
+    handle.addEventListener("keydown", (e) => {
+      const now = Number(handle.getAttribute("aria-valuenow"));
+      const to = { ArrowLeft: now - 5, ArrowRight: now + 5, Home: 0, End: 100 }[e.key];
+      if (to !== undefined) { e.preventDefault(); setSplit(to); }
+    });
+
+    $("vs-views").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { vsViews = b.dataset.v; load(true); }));
+    $("vs-scene").addEventListener("change", (e) => { vsScene = e.target.value; load(false); });
+    $("vs-play").addEventListener("click", () => {
+      vsPlaying = !vsPlaying;
+      $("vs-play").setAttribute("aria-label", vsPlaying ? "Pause" : "Play");
+      $("vs-ico").innerHTML = vsPlaying
+        ? '<rect x="2" y="1" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="8.5" y="1" width="3.5" height="12" rx="1" fill="currentColor"/>'
+        : '<path d="M3 1.5v11l9-5.5z" fill="currentColor"/>';
+      run();
+    });
+    $("vs-scrub").addEventListener("input", (e) => {
+      if (!vl.duration) return;
+      const t = (Number(e.target.value) / 1000) * vl.duration;
+      both((v) => { v.currentTime = t; });
+    });
+
+    // fetch and play only once the section is on screen
+    let loaded = false;
+    new IntersectionObserver(([en]) => {
+      visible = en.isIntersecting;
+      if (visible && !loaded) { loaded = true; both((v) => { v.preload = "auto"; }); load(false); } else run();
+    }, { threshold: 0.25 }).observe(stage);
+    drawTable();
+  }
+
+  // ---- PCA features ----
+  const PCA = [["099", "Bookshelf"], ["096", "Playground"], ["121", "Temple shrine"], ["050", "Glass garden"]];
+  $("pca-scene").innerHTML = PCA.map(([id, n], i) => `<button type="button" data-s="${id}" aria-pressed="${i === 0}">${n}</button>`).join("");
+  const pcaShow = (id) => {
+    const n = PCA.find((x) => x[0] === id)[1];
+    $("pca-img").src = `assets/pca/${id}.jpg`;
+    $("pca-img").alt = `${n}: four input views (top), PCA of MVP features (middle) and of U-MVP features (bottom).`;
+    syncPressed($("pca-scene"), "s", id);
+  };
+  $("pca-scene").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => pcaShow(b.dataset.s)));
+  pcaShow("099");
+
+
+  // ---- reconstruction time table ----
+  const RT = [
+    { m: "3D-GS (30k it.)", v: ["8 min", "8 min", "8 min", "8 min", "8 min", "8 min"] },
+    { m: "Long-LRM",        v: [0.19, 0.48, 1.55, 5.58, 11.4, 19.59] },
+    { m: "iLRM",            v: [0.24, 0.71, 2.23, 7.85, 16.9, 29.4] },
+    { m: "tttLRM",          v: [1.12, 2.22, 4.54, 9.23, "N/A", "N/A"] },
+    { m: "MVP · eager",     ms: [53.6, 106.0, 216.7, 455.1, 740.3, 1128.0, 1935.1, 2900.6, 4023.1], g: "eager" },
+    { m: "U-MVP · eager",   ms: [62.3, 118.5, 233.3, 477.3, 741.2, 1026.4, 1660.6, 2370.6, 3147.5], g: "eager", ours: true },
+    { m: "MVP · compiled",  ms: [30.0, 61.2, 134.6, 292.7, 499.7, 809.7, 1443.0, 2248.4, 3193.1], g: "compiled" },
+    { m: "U-MVP · compiled", ms: [26.6, 52.8, 108.0, 234.7, 381.5, 550.8, 942.2, 1408.4, 1948.1], g: "compiled", ours: true },
+  ];
+
+  // ---- results chart + table (Tables 1 and 2) ----
+  const VIEWS = [16, 32, 64, 128, 192, 256];
+  const RES = [
+    { m: "3D-GS (30k it.)", v: [21.48, 24.43, 27.34, 29.43, 30.14, 30.39], c: "--muted", dash: "5 4" },
+    { m: "Long-LRM",        v: [21.05, 23.97, 23.60, 21.24, null, null],  c: "--c-gra" },
+    { m: "iLRM",            v: [21.92, 24.30, 24.44, 22.98, 21.68, 20.63], c: "--c-fa" },
+    { m: "tttLRM",          v: [23.61, 25.06, 25.95, 25.42, 24.18, 23.32], c: "--c-gs" },
+    { m: "MVP",             v: [23.76, 25.96, 27.73, 29.02, 29.54, 29.67], c: "--fg" },
+    { m: "U-MVP (Ours)",    v: [23.91, 26.16, 28.12, 29.62, 30.23, 30.46], c: "--accent", ours: true },
+  ];
+  const tb = $("table").querySelector("tbody");
+  const colBest = VIEWS.map((_, i) => Math.max(...RES.map((r) => r.v[i] ?? -1)));
+  tb.innerHTML = RES.map((r) => `<tr class="${r.ours ? "ours" : ""}"><td>${r.m}</td>${
+    r.v.map((x, i) => x == null ? '<td class="na">N/A</td>' : `<td class="${x === colBest[i] ? "best" : ""}">${x.toFixed(2)}</td>`).join("")
+  }</tr>`).join("");
+
+  const svg = $("chart"), NS = "http://www.w3.org/2000/svg";
+  const W = 720, H = 300, L = 48, R = 18, T = 14, B = 40;
+  const lx = (n) => L + (Math.log2(n / 16) / Math.log2(256 / 16)) * (W - L - R);
+  const ymin = 20, ymax = 31;
+  const ly = (p) => T + (1 - (p - ymin) / (ymax - ymin)) * (H - T - B);
+  const el = (tag, attrs) => { const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); svg.appendChild(e); return e; };
+  for (let p = 20; p <= 31; p += 2) {
+    el("line", { x1: L, x2: W - R, y1: ly(p), y2: ly(p), stroke: "var(--line)", "stroke-width": 1 });
+    el("text", { x: L - 8, y: ly(p) + 4, "text-anchor": "end", "font-size": 12, fill: "var(--muted)", "font-family": "var(--font-mono)" }).textContent = p;
+  }
+  VIEWS.forEach((n) => {
+    el("text", { x: lx(n), y: H - B + 20, "text-anchor": "middle", "font-size": 12, fill: "var(--muted)", "font-family": "var(--font-mono)" }).textContent = n;
+  });
+  el("text", { x: (L + W - R) / 2, y: H - 4, "text-anchor": "middle", "font-size": 12, fill: "var(--muted)" }).textContent = "input views";
+  el("text", { x: 12, y: T + 6, "font-size": 12, fill: "var(--muted)" }).textContent = "PSNR";
+  RES.forEach((r) => {
+    const pts = r.v.map((p, i) => p == null ? null : [lx(VIEWS[i]), ly(p)]).filter(Boolean);
+    el("polyline", { points: pts.map((q) => q.join(",")).join(" "), fill: "none", stroke: `var(${r.c})`, "stroke-width": r.ours ? 3.2 : 2, "stroke-dasharray": r.dash || "none", "stroke-linejoin": "round" });
+    pts.forEach(([x, y]) => el("circle", { cx: x, cy: y, r: r.ours ? 4 : 3, fill: `var(${r.c})`, stroke: "var(--surface)", "stroke-width": 1.5 }));
+  });
+  const lastOurs = RES[RES.length - 1];
+  el("text", { x: lx(256) - 6, y: ly(lastOurs.v[5]) - 10, "text-anchor": "end", "font-size": 12, "font-weight": 600, fill: "var(--accent)" }).textContent = `${lastOurs.v[5].toFixed(2)} dB`;
+  $("legend").innerHTML = RES.map((r) => `<span><i style="background:var(${r.c})"></i>${r.m}</span>`).join("");
+
+
+  // ---- reconstruction time chart (log-log) ----
+  {
+    const svg = $("rt-chart"), NS = "http://www.w3.org/2000/svg";
+    const V = [16, 32, 64, 128, 192, 256, 384, 512, 640];
+    const W = 720, H = 320, L = 52, R = 70, T = 14, B = 40;
+    const lx = (n) => L + (Math.log2(n / 16) / Math.log2(640 / 16)) * (W - L - R);
+    const y0 = Math.log10(0.02), y1 = Math.log10(40);
+    const ly = (t) => T + (1 - (Math.log10(t) - y0) / (y1 - y0)) * (H - T - B);
+    const el = (tag, attrs) => { const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); svg.appendChild(e); return e; };
+    [[0.05, "0.05 s"], [0.1, "0.1 s"], [0.5, "0.5 s"], [1, "1 s"], [5, "5 s"], [10, "10 s"], [30, "30 s"]].forEach(([t, lab]) => {
+      el("line", { x1: L, x2: W - R, y1: ly(t), y2: ly(t), stroke: "var(--line)", "stroke-width": 1 });
+      el("text", { x: L - 8, y: ly(t) + 4, "text-anchor": "end", "font-size": 11, fill: "var(--muted)", "font-family": "var(--font-mono)" }).textContent = lab;
+    });
+    V.forEach((n) => el("text", { x: lx(n), y: H - B + 20, "text-anchor": "middle", "font-size": 11, fill: "var(--muted)", "font-family": "var(--font-mono)" }).textContent = n);
+    el("text", { x: (L + W - R) / 2, y: H - 4, "text-anchor": "middle", "font-size": 12, fill: "var(--muted)" }).textContent = "input views";
+    const S = [
+      { m: "Long-LRM", t: RT[1].v, c: "--c-gra", w: 2 },
+      { m: "iLRM", t: RT[2].v, c: "--c-fa", w: 2 },
+      { m: "tttLRM", t: RT[3].v, c: "--c-gs", w: 2 },
+      { m: "MVP (eager)", t: RT[4].ms.map((x) => x / 1000), c: "--fg", dash: "4 3", w: 1.6 },
+      { m: "MVP (compiled)", t: RT[6].ms.map((x) => x / 1000), c: "--fg", w: 2 },
+      { m: "U-MVP (eager)", t: RT[5].ms.map((x) => x / 1000), c: "--accent", dash: "4 3", w: 2 },
+      { m: "U-MVP (compiled)", t: RT[7].ms.map((x) => x / 1000), c: "--accent", w: 3.2, ours: true },
+    ];
+    S.forEach((r) => {
+      const pts = r.t.map((t, i) => typeof t === "number" ? [lx(V[i]), ly(t)] : null).filter(Boolean);
+      el("polyline", { points: pts.map((q) => q.join(",")).join(" "), fill: "none", stroke: `var(${r.c})`, "stroke-width": r.w, "stroke-dasharray": r.dash || "none", "stroke-linejoin": "round" });
+      if (!r.dash) pts.forEach(([x, y]) => el("circle", { cx: x, cy: y, r: r.ours ? 3.6 : 2.6, fill: `var(${r.c})`, stroke: "var(--surface)", "stroke-width": 1.2 }));
+    });
+    const end = (r, dy) => { const t = r.t[8]; el("text", { x: lx(640) + 8, y: ly(t) + 4 + dy, "font-size": 11, "font-weight": r.ours ? 700 : 500, fill: `var(${r.c})`, "font-family": "var(--font-mono)" }).textContent = `${t.toFixed(2)} s`; };
+    end(S[4], -2); end(S[6], 6);
+    $("rt-legend").innerHTML = S.map((r) => `<span><i style="background:${r.dash ? `repeating-linear-gradient(90deg, var(${r.c}) 0 4px, transparent 4px 7px)` : `var(${r.c})`}"></i>${r.m}</span>`).join("");
+  }
+
+  // ---- copy bibtex ----
+  $("copy").addEventListener("click", () => {
+    const text = $("bibtext").textContent;
+    const done = () => { $("copy").textContent = "Copied"; setTimeout(() => { $("copy").textContent = "Copy"; }, 1600); };
+    const fallback = () => { const r = document.createRange(); r.selectNodeContents($("bibtext")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $("copy").textContent = "Selected"; };
+    try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
+  });
+
+})();
+</script>
+<script>
+(() => {   // section navigation: highlight the section nearest the top of the viewport
+  const links = [...document.querySelectorAll(".toc a")];
+  const secs = links.map((a) => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+  const spy = () => {
+    let cur = secs[0];
+    secs.forEach((s) => { if (s.getBoundingClientRect().top < innerHeight * 0.35) cur = s; });
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) cur = secs[secs.length - 1];  // short last section
+    links.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + cur.id));
+  };
+  addEventListener("scroll", spy, { passive: true }); spy();
+})();
+</script>
+<script src="assets/pts_viewer.js"></script>
+
+</body>
+</html>
