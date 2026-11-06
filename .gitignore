@@ -1,0 +1,30 @@
+**/output/
+**/checkpoints/
+**/experiments/
+**/wandb/
+*.pt
+*.ckpt
+*.pth
+*.mat
+*.sh
+
+.vscode/
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+
+# 부가 데이터
+rendering_cuda/docs/source/assets/*.gif
+rendering_cuda/docs/source/assets/*.mp4
+rendering_cuda/assets/*.npz
+
+# local data (links or downloads; see README)
+data/dl3dv_undistort_hr
+data/dl3dv_undistort_hr_test
+data/mipnerf360
+data/tandt
+
+# build outputs
+**/build/
+*.egg-info/

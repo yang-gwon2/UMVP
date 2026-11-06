@@ -1,0 +1,119 @@
+model:
+  class_name: model.umvp.UMVPModel
+
+  patch_factor: 2
+  dim1: 256
+  dim2: 512
+  dim3: 1024
+  num_register_tokens: 4
+  head_dim: 64
+  inter_multi: 4
+  qk_norm: true
+  stage1_nlayer: 1
+  stage2_nlayer: 2
+  stage3_nlayer: 9
+  stage1_dec_nlayer: 1
+  stage2_dec_nlayer: 2
+  group_size: 4
+  patch_size: 8
+  in_channels: 12
+
+  gaussians:
+    sh_degree: 1
+    opacity_degree: 2
+    near_plane: 0.01
+    far_plane: 1000000.0
+    scale_bias: -6.9
+    scale_max: -1.2
+    opacity_bias: -2.0
+    align_to_pixel: true
+    max_dist: 500.0
+
+data:
+  data_path: "data/dl3dv_train.txt"
+  json_path: "data/dl3dv_fold_8_kmeans_input_idx.json"
+  resize_h: 544
+  square_crop: false
+  random_crop: 0.77
+
+  input_frame_select_type: "uniform"
+  target_frame_select_type: "random"
+  num_input_frames: 32
+  num_target_frames: 6
+  target_has_input: false
+  min_frame_dist: all
+  max_frame_dist: 128
+  shuffle_input_prob: 0.0
+  reverse_input_prob: 0.5
+  seed: 777  
+  stratified_sampling_prob: 0.3  
+
+training:
+  resume_ckpt: ./experiments/checkpoints/umvp_stage2
+  reset_training_state: true
+  resume_ema: true # resume ema
+  use_amp: true
+  use_tf32: true
+  amp_dtype: bf16
+
+  chunk_size: 1
+
+  api_key_path: ./configs/api_keys.yaml
+  # num_views: [16, 32,32, 64,64,64,64,64,64, 128,128,128,128,128,128,128,128,128,128, 192,192,192,192,192,192,192,192,192,192] # input
+  # target_views: [6, 6,6, 6,6,6,6,6,6, 2,2,2,2,2,2,2,2,2,2, 1,1,1,1,1,1,1,1,1,1]
+  # batch_size_per_gpu: [10, 6,6, 3,3,3,3,3,3, 1,1,1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,1,1]
+
+  # num_views: [16, 32,32, 64,64,64, 128,128,128,128,128, 192,192,192,192,192] # input
+  # target_views: [6, 6,6, 6,6,6, 2,2,2,2,2, 1,1,1,1,1]
+  # batch_size_per_gpu: [10, 6,6, 3,3,3, 1,1,1,1,1, 1,1,1,1,1]
+
+  # num_views: [16, 32,32, 64,64,64, 128,128,128, 192,192,192,] # input
+  # target_views: [6, 6,6, 6,6,6, 2,2,2, 1,1,1]
+  # batch_size_per_gpu: [10, 6,6, 3,3,3, 1,1,1, 1,1,1]
+
+  num_views: [16, 32, 64, 128, 192] # input
+  target_views: [6, 6, 6, 2, 1]
+  batch_size_per_gpu: [10, 6, 3, 1, 1]
+
+
+  res_dict:
+    - [544, 960]
+    - [544, 960]
+    - [544, 960]
+    - [544, 960]
+    - [544, 960]
+
+
+
+  warmup: 0
+  weight_decay: 0.05
+  beta1: 0.9
+  beta2: 0.95
+  lr: 0.000005
+  # lr: 0.000002
+  # lr: 0.000001
+  # lr: 0.0000005
+  # lr: 0.0000002
+  # lr: 0.0000001
+  train_steps: 1000000000
+  train_stage: 3
+
+  # data loader: train_stage3.py always uses data/dataset.py (bucketed sampler), no dataset_name
+  checkpoint_dir: ./experiments/checkpoints/umvp_stage3
+  checkpoint_every: 500
+  grad_accum_steps: 1
+  grad_checkpoint_every: 1
+
+  l2_loss_weight: 1.0
+  lpips_loss_weight: 0.0
+  perceptual_loss_weight: 0.4
+
+  num_threads: 2
+  num_workers: 8
+  prefetch_factor: 4
+  print_every: 20
+
+  wandb_exp_name: UMVP_stage3
+  wandb_log_every: 50
+  wandb_project: umvp
+  

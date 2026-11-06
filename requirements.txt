@@ -1,0 +1,22 @@
+--extra-index-url https://download.pytorch.org/whl/cu130
+torch==2.9.1
+torchvision==0.24.1+cu130
+imageio
+Pillow
+imageio-ffmpeg
+omegaconf
+einops>= 0.4.1 
+transformers
+torchmetrics>= 0.11.0
+datasets
+rich>=13.3.2
+wandb
+opencv-python
+opencv-python-headless
+ipdb
+tqdm
+easydict
+lpips
+jaxtyping
+scikit-image
+numpy==1.26.4
