@@ -63,8 +63,6 @@ Download the DL3DV benchmark dataset from [here](https://huggingface.co/datasets
 
 For benchmark data, we provide preprocessed version originally sourced from the [RayZer](https://github.com/hwjiang1510/RayZer) repository. You can find the preprocessed data [here](https://huggingface.co/datasets/hwjiang/DL3DV-benchmark-preprocessed/resolve/main/dl3dv_benchmark.zip?download=true). Thanks to [Hanwen Jiang](https://hwjiang1510.github.io/) for sharing the preprocessed data.
 
-The preprocessed Tanks&Temples and Mip-NeRF360 evaluation data can be found [here](TODO-tandt-mipnerf360-url).
-
 The scene lists in `data/*.txt` are relative to `data/`. Place (or symlink) each dataset there:
 
 ```
