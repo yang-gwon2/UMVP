@@ -1,13 +1,15 @@
 <div align="center">
-<h1>TODO: U-MVP paper title</h1>
+<h1>U-MVP: Encode Locally, Decode Globally for Feed-Forward 3D Gaussian Splatting</h1>
 
 <a href="TODO-arxiv-url"><img src="https://img.shields.io/badge/arXiv-TODO-b31b1b" alt="arXiv"></a>
 <a href="TODO-project-page"><img src="https://img.shields.io/badge/Project_Page-green" alt="Project Page"></a>
 
-TODO: authors
+[Seungkwon Yang](https://github.com/yang-gwon2)<sup>*</sup>, [Gyeongjin Kang](https://gynjn.github.io/info/)<sup>*</sup>, Hwasik Jeong, Byeongjin Kang, [Hyeongbhin Cho](https://github.com/Hyeongbhin-Cho), [Eunbyung Park](https://silverbottlep.github.io/index.html)
+
+<sup>*</sup>Equal contribution
 </div>
 
-Official repo for the paper "**TODO: U-MVP paper title**"
+Official repo for the paper "**U-MVP: Encode Locally, Decode Globally for Feed-Forward 3D Gaussian Splatting**"
 
 ## Speed
 
@@ -50,7 +52,7 @@ pip install . --no-build-isolation
 ```
 
 ## Checkpoints
-The model checkpoint is hosted on [HuggingFace](TODO-hf-repo) ([umvp_960x540](TODO-hf-repo/resolve/main/umvp_960x540.pt?download=true)).
+The model checkpoint is hosted on [HuggingFace](https://huggingface.co/skyang0/UMVP) ([umvp_960x540](https://huggingface.co/skyang0/UMVP/resolve/main/umvp_960x540.pt?download=true)).
 Place `umvp_960x540.pt` in the repository root; `configs/inference.yaml` points to `./umvp_960x540.pt`.
 
 ## Data
