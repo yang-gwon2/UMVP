@@ -1,4 +1,4 @@
-// Interactive viewer for U-MVP's Gaussian centres (plain WebGL, no libraries; adapted from the
+// Interactive viewer for U-MVP's Gaussian centers (plain WebGL, no libraries; adapted from the
 // rethinking-asymmetry project page). Clouds live in assets/pts/<scene>_<views>.js and are loaded on demand
 // through a <script> tag, so the page also works from file://. Input cameras are drawn as frusta.
 (function () {
@@ -68,7 +68,7 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, fb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(fr), gl.STATIC_DRAW);
     fwd = D.fwd; up = D.up; side = cross(fwd, up);
     strip.innerHTML = ""; var im = new Image(); im.src = D.sheet; im.alt = D.cams.length + " input views"; strip.appendChild(im);
-    info.textContent = D.n.toLocaleString() + " of " + D.kept.toLocaleString() + " filtered Gaussian centres shown · " + D.cams.length + " input views";
+    info.textContent = "";
   }
   function fitDist() { return D.radius * FOCAL * Math.max(1, W / H) * 0.95; }
   function reset() { cam = { az: 0, el: 14 * Math.PI / 180, dist: fitDist(), target: D.center.slice() }; idle = true; t0 = performance.now(); draw(); }
@@ -116,7 +116,7 @@
       gl.useProgram(lp); setCam(lp, F);
       var aP = gl.getAttribLocation(lp, "aP"); gl.enableVertexAttribArray(aP);
       gl.bindBuffer(gl.ARRAY_BUFFER, fb); gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 0, 0);
-      gl.uniform3fv(gl.getUniformLocation(lp, "uCol"), css("--accent")); gl.drawArrays(gl.LINES, 0, nFr);
+      gl.uniform3fv(gl.getUniformLocation(lp, "uCol"), css("--frustum", canvas)); gl.drawArrays(gl.LINES, 0, nFr);
       gl.disableVertexAttribArray(aP);
       if (idle && visible()) draw();
     });
