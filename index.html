@@ -360,8 +360,9 @@ footer { padding-block: 3.5rem 2.5rem; color: var(--muted); font-size: 0.875rem;
   section { margin-top: 3rem; padding-top: 2.25rem; }
   .tz { grid-template-columns: minmax(0, 1fr); }
   .tz-stack { grid-template-columns: repeat(3, minmax(0, 1fr)) auto minmax(0, 1fr); align-items: center; }
-  .tz-arrow { margin: 0; }
-  .tz-arrow svg { transform: rotate(90deg); }
+  .tz-arrow { margin: 0; grid-auto-flow: column; justify-content: center; align-items: center; gap: 0.9rem; }
+  .tz-arrow svg { transform: rotate(90deg); margin: 16px -16px; } /* rotation doesn't resize the box: 48x16 -> 16x48 */
+  .tz-time { text-align: left; }
   .tldr, .parts { grid-template-columns: minmax(0, 1fr); }
   .stills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stills .cell { grid-column: var(--row); grid-row: var(--col); }
