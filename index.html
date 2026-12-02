@@ -330,10 +330,13 @@ thead th { font: 600 0.8125rem var(--font-mono); color: var(--muted); background
 tbody td { font-family: var(--font-mono); font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--line); }
 tbody td:first-child { font-family: var(--font-body); font-weight: 500; }
 tbody tr:last-child td { border-bottom: 0; }
-tr.ours td { background: var(--accent-soft); font-weight: 700; color: var(--accent); }
-tr.ours td:first-child { color: var(--accent); }
-td.best { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+tr.ours td { background: var(--accent-soft); color: var(--accent); }
+tr.ours td:first-child { color: var(--accent); font-weight: 700; }
+td.best { font-weight: 700; }
+.caption .u { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+td.second { text-decoration: underline; text-decoration-color: currentColor; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 td.na { color: var(--muted); }
+tr.group td { font: 600 0.75rem var(--font-mono); color: var(--muted); background: var(--soft); text-transform: uppercase; letter-spacing: 0.04em; padding-block: 0.4rem; }
 .rt-title { font-size: 1.25rem; text-align: center; margin-top: 1.5rem; }
 
 /* ---------- bibtex ---------- */
@@ -601,11 +604,11 @@ footer { padding-block: 3.5rem 2.5rem; color: var(--muted); font-size: 0.875rem;
   <section id="results">
     <div class="section-head">
       <p class="eyebrow">Results · DL3DV, 960×540</p>
-      <h2>Quality keeps rising with more views</h2>
+      <h2>Scaling to 256 input views</h2>
     </div>
     <div class="results-grid">
       <div class="chart-card">
-        <svg id="chart" role="img" aria-label="PSNR versus number of input views on DL3DV for U-MVP, MVP, tttLRM, iLRM, Long-LRM and 3D-GS"></svg>
+        <svg id="chart" role="img" aria-label="PSNR versus number of input views on DL3DV for U-MVP, MVP, LaCT and 3D-GS"></svg>
         <div class="legend" id="legend"></div>
       </div>
       <div class="table-scroll">
@@ -614,7 +617,7 @@ footer { padding-block: 3.5rem 2.5rem; color: var(--muted); font-size: 0.875rem;
           <tbody></tbody>
         </table>
       </div>
-      <p class="caption">PSNR (dB), paper Tables 1–2. Underlined: best per column. Long-LRM's released checkpoint renders blank frames at 192 and 256 views (N/A).</p>
+      <p class="caption">PSNR (dB), paper Tables 1–2. <b>Bold</b>: best per column; <span class="u">underlined</span>: second best. Long-LRM's released checkpoint renders blank frames at 192 and 256 views (N/A). * Uses view-dependent (spherical-harmonic) opacity.</p>
       <h3 class="rt-title">Reconstruction time ↓</h3>
       <div class="chart-card">
         <svg id="rt-chart" role="img" aria-label="Reconstruction time versus number of input views, log-log scale, for U-MVP and MVP in eager and compiled mode, tttLRM, iLRM and Long-LRM"></svg>
@@ -875,11 +878,21 @@ footer { padding-block: 3.5rem 2.5rem; color: var(--muted); font-size: 0.875rem;
     { m: "MVP",             v: [23.76, 25.96, 27.73, 29.02, 29.54, 29.67], c: "--fg" },
     { m: "U-MVP (Ours)",    v: [23.91, 26.16, 28.12, 29.62, 30.23, 30.46], c: "--accent", ours: true },
   ];
+  // geometry-free methods (paper Table 1): listed below the 3DGS rows; only LaCT is drawn in the chart
+  const GF = [
+    { m: "LagerNVS", v: [21.73, 22.14, 21.93, 20.60, 19.48, 18.75] },
+    { m: "LaCT",     v: [24.96, 27.24, 28.71, 29.32, 29.44, 29.44], c: "--c-fa" },
+  ];
+  const LACT = GF.filter((r) => r.m === "LaCT");
   const tb = $("table").querySelector("tbody");
-  const colBest = VIEWS.map((_, i) => Math.max(...RES.map((r) => r.v[i] ?? -1)));
-  tb.innerHTML = RES.map((r) => `<tr class="${r.ours ? "ours" : ""}"><td>${r.m}</td>${
-    r.v.map((x, i) => x == null ? '<td class="na">N/A</td>' : `<td class="${x === colBest[i] ? "best" : ""}">${x.toFixed(2)}</td>`).join("")
-  }</tr>`).join("");
+  // per column: best -> bold, second best -> underlined (underline takes the row's text color)
+  const colRank = VIEWS.map((_, i) => [...new Set(RES.concat(GF).map((r) => r.v[i]).filter((x) => x != null))].sort((a, b) => b - a));
+  const rankCls = (x, i) => x === colRank[i][0] ? "best" : x === colRank[i][1] ? "second" : "";
+  const group = (label) => `<tr class="group"><td colspan="${VIEWS.length + 1}">${label}</td></tr>`;
+  tb.innerHTML = RES.map((r, k) => (k === 1 ? group("Feed-forward 3DGS") : "") + `<tr class="${r.ours ? "ours" : ""}"><td>${r.m.replace(/^(U-)?MVP\b/, "$&*")}</td>${
+    r.v.map((x, i) => x == null ? '<td class="na">N/A</td>' : `<td class="${rankCls(x, i)}">${x.toFixed(2)}</td>`).join("")
+  }</tr>`).join("") + group("Geometry-free") +
+    GF.map((r) => `<tr><td>${r.m}</td>${r.v.map((x, i) => `<td class="${rankCls(x, i)}">${x.toFixed(2)}</td>`).join("")}</tr>`).join("");
 
   // ---- line charts: redrawn at the card's real pixel width, so text keeps its true size on every screen ----
   const NS = "http://www.w3.org/2000/svg";
@@ -976,7 +989,7 @@ footer { padding-block: 3.5rem 2.5rem; color: var(--muted); font-size: 0.875rem;
     x: VIEWS, ymin: 20, ymax: 31, fy: (v) => v, left: 34, right: 165, sort: 1,
     yticks: [20, 22, 24, 26, 28, 30].map((v) => [v, String(v)]),
     ytitle: "PSNR (dB) ↑",
-    series: RES.map((r) => ({ name: bare(r.m), v: r.v, c: r.c, dash: r.dash, w: r.ours ? 3.6 : 2, ours: r.ours })),
+    series: RES.filter((r) => !["Long-LRM", "iLRM", "tttLRM"].includes(r.m)).concat(LACT).map((r) => ({ name: bare(r.m), v: r.v, c: r.c, dash: r.dash, w: r.ours ? 3.6 : 2, ours: r.ours })),
     label: (s, v) => s.ours ? `${s.name} ${v.toFixed(2)}` : s.name,
     fmt: (v) => `${v.toFixed(2)} dB`,
   });
