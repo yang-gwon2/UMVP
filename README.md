@@ -1,7 +1,7 @@
 <div align="center">
 <h1>U-MVP: Encode Locally, Decode Globally for Feed-Forward 3D Gaussian Splatting</h1>
 
-<a href="TODO-arxiv-url"><img src="https://img.shields.io/badge/arXiv-TODO-b31b1b" alt="arXiv"></a>
+<a href="https://arxiv.org/abs/2612.04098"><img src="https://img.shields.io/badge/arXiv-2612.04098-b31b1b" alt="arXiv"></a>
 <a href="https://yang-gwon2.github.io/UMVP/"><img src="https://img.shields.io/badge/Project_Page-green" alt="Project Page"></a>
 
 [Seungkwon Yang](https://github.com/yang-gwon2)<sup>*</sup>, [Gyeongjin Kang](https://gynjn.github.io/info/)<sup>*</sup>, [Hwasik Jeong](https://github.com/HwasikJeong), [Byeongjin Kang](https://namul2.github.io/), [Hyeongbhin Cho](https://github.com/Hyeongbhin-Cho), [Eunbyung Park](https://silverbottlep.github.io/index.html)
